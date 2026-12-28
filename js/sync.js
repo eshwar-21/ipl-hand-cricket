@@ -19,9 +19,9 @@
      Example: 'https://my-hand-cricket-default-rtdb.firebaseio.com'
      ------------------------------------------------------------------------ */
   const FIREBASE_CONFIG = {
-    databaseURL: '',
+    databaseURL: 'https://ipl-hand-cricket-simulator-default-rtdb.asia-southeast1.firebasedatabase.app',
     apiKey: '',
-    projectId: ''
+    projectId: 'ipl-hand-cricket-simulator'
   };
 
   const LS_FB_KEY = 'iplhc_firebase_url_v1';
