@@ -9,7 +9,7 @@
   <title>IPL Hand Cricket Tournament</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -24,8 +24,9 @@
           <span class="room-chip-code" id="headerRoomCode">-----</span>
           <span class="copy-hint" id="copyHint">COPY</span>
         </div>
-        <button id="btnShowQR" class="icon-btn qr-header-btn" title="Show Room QR Code" aria-label="Show Room QR Code">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></svg>
+        <button id="btnShowQR" class="pill-btn qr-header-btn" title="Show Room QR Code" aria-label="Show Room QR Code">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></svg>
+          <span>QR</span>
         </button>
         <span class="sync-badge" id="syncBadge" title="Sync mode">LOCAL</span>
       </div>
@@ -181,8 +182,11 @@
 
           <section class="card roster-panel">
             <div class="panel-head">
-              <h3>Room Roster</h3>
-              <span class="panel-sub" id="shareTip">Share code for multi-tab play</span>
+              <div>
+                <h3>Room Roster</h3>
+                <span class="panel-sub" id="shareTip">Share code or scan QR to join</span>
+              </div>
+              <button id="btnShowQRRoster" class="btn btn-outline btn-sm qr-roster-btn">QR Invite</button>
             </div>
             <ul id="rosterList" class="roster-list"></ul>
           </section>
@@ -572,11 +576,11 @@
   </div>
 
   <!-- Clean modular scripts (works on both file:// and HTTP/Android WebView) -->
-  <script defer src="js/data.js"></script>
-  <script defer src="js/audio.js"></script>
-  <script defer src="js/tournament.js"></script>
-  <script defer src="js/sync.js"></script>
-  <script defer src="js/stadium.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="js/data.js?v=2"></script>
+  <script defer src="js/audio.js?v=2"></script>
+  <script defer src="js/tournament.js?v=2"></script>
+  <script defer src="js/sync.js?v=2"></script>
+  <script defer src="js/stadium.js?v=2"></script>
+  <script defer src="js/app.js?v=2"></script>
 </body>
 </html>
