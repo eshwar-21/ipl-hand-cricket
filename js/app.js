@@ -130,6 +130,10 @@
       Audio.playClick();
       openQRInvite();
     });
+    $('btnShowQRRoster').addEventListener('click', () => {
+      Audio.playClick();
+      openQRInvite();
+    });
     $('btnLeaveRoom').addEventListener('click', () => {
       Audio.playClick();
       leaveToLobby(false);
