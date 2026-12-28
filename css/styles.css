@@ -2310,9 +2310,16 @@ input[type="url"]:focus,
    QR INVITE, AUTO-JOIN BANNER & IN-APP CAMERA SCANNER
    ========================================================================== */
 .qr-header-btn {
-  border-color: rgba(245, 185, 66, 0.35);
+  border-color: rgba(245, 185, 66, 0.45);
   color: var(--accent-gold-bright);
-  background: rgba(245, 185, 66, 0.1);
+  background: rgba(245, 185, 66, 0.14);
+}
+
+.qr-roster-btn {
+  border-color: rgba(245, 185, 66, 0.45);
+  color: var(--accent-gold-bright);
+  background: rgba(245, 185, 66, 0.12);
+  white-space: nowrap;
 }
 
 .invite-banner {
