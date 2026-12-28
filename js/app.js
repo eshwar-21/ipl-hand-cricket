@@ -32,7 +32,11 @@
     recentBatterPicks: [],
     stadium: null,
     confettiRaf: null,
-    confettiParticles: []
+    confettiParticles: [],
+    scannerStream: null,
+    scannerRaf: null,
+    scannerActive: false,
+    jsQrLoading: null
   };
 
   /* ------------------------------------------------------------------------
@@ -63,6 +67,7 @@
     });
 
     bindUI();
+    checkUrlInvite();
   }
 
   function bindUI() {
@@ -121,6 +126,10 @@
       updateMuteIcon();
     });
     $('roomCodeChip').addEventListener('click', () => copyRoomCode());
+    $('btnShowQR').addEventListener('click', () => {
+      Audio.playClick();
+      openQRInvite();
+    });
     $('btnLeaveRoom').addEventListener('click', () => {
       Audio.playClick();
       leaveToLobby(false);
@@ -129,6 +138,53 @@
       Audio.playClick();
       renderTournamentHub();
       openModal('modalTournament');
+    });
+
+    // QR Invite & Scanner controls
+    $('btnScanQR').addEventListener('click', () => {
+      Audio.playClick();
+      openQRScanner();
+    });
+    $('btnCloseScanner').addEventListener('click', () => {
+      closeModal('modalScanner');
+    });
+    $('btnDismissInvite').addEventListener('click', () => {
+      $('inviteBanner').classList.add('hidden');
+      clearUrlQuery();
+    });
+    $('btnCopyInvite').addEventListener('click', () => {
+      const url = buildInviteUrl();
+      if (!url) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      showToast('Invite link copied!');
+    });
+    $('btnShareInvite').addEventListener('click', async () => {
+      const url = buildInviteUrl();
+      if (!url || !local.room) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Join my IPL Hand Cricket Room!',
+            text: `Join Room ${local.room.code} in IPL Hand Cricket Tournament!`,
+            url
+          });
+          return;
+        } catch (_) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      showToast('Invite link copied to share!');
+    });
+    $('qrCodeImg').addEventListener('error', () => {
+      $('qrCodeImg').classList.add('hidden');
+      $('qrFallbackMsg').classList.remove('hidden');
+    });
+    $('qrCodeImg').addEventListener('load', () => {
+      $('qrCodeImg').classList.remove('hidden');
+      $('qrFallbackMsg').classList.add('hidden');
     });
 
     // Room settings (Host)
@@ -265,6 +321,9 @@
 
   function closeModal(id) {
     $(id).classList.add('hidden');
+    if (id === 'modalScanner') {
+      stopQRScanner();
+    }
   }
 
   function showToast(msg, duration) {
@@ -305,6 +364,246 @@
     $('copyHint').textContent = 'COPIED!';
     setTimeout(() => { $('copyHint').textContent = 'COPY'; }, 1500);
     showToast(`Room code ${code} copied! Share with friends or open another tab.`);
+  }
+
+  /* ------------------------------------------------------------------------
+     QR Code Invite, URL Auto-Join & In-App Camera Scanner
+     ------------------------------------------------------------------------ */
+  function clearUrlQuery() {
+    try {
+      if (global.history && global.history.replaceState) {
+        global.history.replaceState({}, document.title, global.location.pathname);
+      }
+    } catch (_) {}
+  }
+
+  function buildInviteUrl() {
+    if (!local.room) return '';
+    const base = global.location.href.split('?')[0].split('#')[0];
+    const params = new URLSearchParams();
+    params.set('room', local.room.code);
+    if (Sync.isCloudMode() && Sync.firebaseUrl) {
+      params.set('fb', Sync.firebaseUrl);
+    }
+    return `${base}?${params.toString()}`;
+  }
+
+  function openQRInvite() {
+    if (!local.room) return;
+    const url = buildInviteUrl();
+    $('qrRoomCode').textContent = local.room.code;
+    $('qrInviteLink').textContent = url;
+
+    const notice = $('qrSyncNotice');
+    if (Sync.isCloudMode()) {
+      notice.className = 'qr-notice cloud';
+      notice.textContent = 'Cloud Sync active — friends on any phone can scan this QR and join instantly!';
+    } else {
+      notice.className = 'qr-notice local';
+      notice.textContent = 'Local Sync mode: works across browser tabs on this device. To let friends scan from different phones, add a free Firebase URL in Cloud Sync Config (it will be embedded in this QR automatically).';
+    }
+
+    $('qrFallbackMsg').classList.add('hidden');
+    $('qrCodeImg').classList.remove('hidden');
+    $('qrCodeImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(url)}`;
+    openModal('modalQR');
+  }
+
+  function checkUrlInvite() {
+    let params;
+    try {
+      params = new URLSearchParams(global.location.search || '');
+    } catch (_) {
+      return;
+    }
+    const roomParam = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    const fbParam = (params.get('fb') || '').trim();
+
+    if (fbParam && /^https:\/\/.+/i.test(fbParam)) {
+      Sync.setFirebaseUrl(fbParam);
+      updateSyncBadge();
+    }
+
+    if (roomParam.length === 5) {
+      $('inputRoomCode').value = roomParam;
+      $('inviteBannerTitle').textContent = `Invited to Room ${roomParam}`;
+      const hasName = Boolean($('inputPlayerName').value.trim());
+      $('inviteBannerSub').textContent = fbParam
+        ? 'Cloud Sync configured automatically — tap Join to enter!'
+        : hasName
+        ? 'Tap Join below to jump straight into the room!'
+        : 'Enter your display name and tap Join!';
+      $('inviteBanner').classList.remove('hidden');
+
+      if (hasName) {
+        // Focus Join button for quick 1-tap entry
+        setTimeout(() => $('btnJoinRoom').focus(), 120);
+      } else {
+        setTimeout(() => $('inputPlayerName').focus(), 120);
+      }
+    }
+  }
+
+  function loadJsQR() {
+    if (typeof global.jsQR === 'function') return Promise.resolve(true);
+    if (local.jsQrLoading) return local.jsQrLoading;
+    local.jsQrLoading = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      script.async = true;
+      script.onload = () => resolve(typeof global.jsQR === 'function');
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+    return local.jsQrLoading;
+  }
+
+  async function openQRScanner() {
+    openModal('modalScanner');
+    const status = $('scannerStatus');
+    const video = $('scannerVideo');
+    const canvas = $('scannerCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.textContent = 'Camera unavailable here. Point your phone Camera app at the QR code or type the 5-char code.';
+      return;
+    }
+
+    status.textContent = 'Requesting camera permission...';
+    local.scannerActive = true;
+
+    let detector = null;
+    if (typeof global.BarcodeDetector === 'function') {
+      try {
+        detector = new global.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (_) {
+        detector = null;
+      }
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      if (!local.scannerActive) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      local.scannerStream = stream;
+      video.srcObject = stream;
+      await video.play();
+    } catch (_) {
+      status.textContent = 'Camera permission denied. Allow camera access or enter the room code manually.';
+      return;
+    }
+
+    let hasJsQr = false;
+    if (!detector) {
+      status.textContent = 'Loading QR decoder...';
+      hasJsQr = await loadJsQR();
+      if (!local.scannerActive) return;
+      if (!hasJsQr) {
+        status.textContent = 'Use your phone Camera app to scan the QR code, or enter the 5-char code manually.';
+        return;
+      }
+    }
+
+    status.textContent = 'Point camera at a Room QR code...';
+
+    const scanLoop = async () => {
+      if (!local.scannerActive) return;
+      if (video.readyState >= 2 && video.videoWidth > 0) {
+        try {
+          if (detector) {
+            const codes = await detector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              handleScannedQRValue(codes[0].rawValue);
+              return;
+            }
+          } else if (hasJsQr && typeof global.jsQR === 'function') {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const decoded = global.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+            if (decoded && decoded.data) {
+              handleScannedQRValue(decoded.data);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+      local.scannerRaf = requestAnimationFrame(scanLoop);
+    };
+    local.scanLoopFn = scanLoop;
+    local.scannerRaf = requestAnimationFrame(scanLoop);
+  }
+
+  function stopQRScanner() {
+    local.scannerActive = false;
+    if (local.scannerRaf) {
+      cancelAnimationFrame(local.scannerRaf);
+      local.scannerRaf = null;
+    }
+    if (local.scannerStream) {
+      local.scannerStream.getTracks().forEach((t) => t.stop());
+      local.scannerStream = null;
+    }
+    const video = $('scannerVideo');
+    if (video) {
+      video.srcObject = null;
+    }
+  }
+
+  function handleScannedQRValue(rawValue) {
+    const raw = String(rawValue || '').trim();
+    let code = '';
+    let fbUrl = '';
+
+    // Parse full invite URL (?room=ABC12&fb=...)
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        const parsed = new URL(raw);
+        code = (parsed.searchParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+        fbUrl = (parsed.searchParams.get('fb') || '').trim();
+      } catch (_) {}
+    }
+    // Or allow plain 5-char room code QR
+    if (!code && /^[A-Z0-9]{5}$/i.test(raw)) {
+      code = raw.toUpperCase();
+    }
+
+    if (code.length !== 5) {
+      $('scannerStatus').textContent = 'Not an IPL Hand Cricket room QR — keep scanning...';
+      setTimeout(() => {
+        if (local.scannerActive) {
+          $('scannerStatus').textContent = 'Point camera at a Room QR code...';
+          local.scannerRaf = requestAnimationFrame(scanLoopRetry);
+        }
+      }, 1200);
+      return;
+    }
+
+    if (fbUrl && /^https:\/\/.+/i.test(fbUrl)) {
+      Sync.setFirebaseUrl(fbUrl);
+      updateSyncBadge();
+    }
+
+    Audio.playLock();
+    if (navigator.vibrate) navigator.vibrate(70);
+    closeModal('modalScanner');
+    $('inputRoomCode').value = code;
+    $('inviteBanner').classList.add('hidden');
+    showToast(`Scanned Room ${code}! Joining...`);
+    handleJoinRoom();
+  }
+
+  function scanLoopRetry() {
+    if (!local.scannerActive) return;
+    // Re-invoke openQRScanner's active loop? Better: expose local.scanLoopFn
+    if (local.scanLoopFn) local.scanLoopFn();
   }
 
   function renderLobbyFranchiseStrip() {
@@ -403,6 +702,8 @@
       const state = await Sync.joinRoom(code);
       local.room = state;
       $('headerRoomCode').textContent = code;
+      $('inviteBanner').classList.add('hidden');
+      clearUrlQuery();
       updateSyncBadge();
       renderAll();
       await Sync.sendIntent({ type: 'JOIN_ROOM', name });
