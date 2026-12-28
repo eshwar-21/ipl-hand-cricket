@@ -1,18 +1,38 @@
 {
+  "id": "./",
   "name": "IPL Hand Cricket Tournament",
   "short_name": "Hand Cricket",
-  "description": "Real-time multiplayer IPL Hand Cricket Tournament Simulator with live 2D stadium, spectator mode, and spaced-out league + playoff brackets.",
+  "description": "Real-time multiplayer IPL Hand Cricket Tournament Simulator with live 2D stadium, QR room invites, spectator mode, and spaced-out league + playoff brackets.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#060b16",
   "theme_color": "#0b1426",
+  "categories": ["games", "sports"],
   "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "assets/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }
