@@ -101,6 +101,7 @@
     });
 
     // Firebase modal
+    // Refresh inline QR automatically when user toggles Firebase Cloud Sync
     $('btnSaveFirebase').addEventListener('click', () => {
       const url = $('inputFirebaseUrl').value.trim();
       if (url && !/^https:\/\/.+/i.test(url)) {
@@ -110,6 +111,7 @@
       Sync.setFirebaseUrl(url);
       updateSyncBadge();
       closeModal('modalFirebase');
+      if (local.room && local.room.phase === 'room') renderInlineQR();
       showToast(url ? 'Cloud Sync (Firebase) enabled!' : 'Switched to Local Multi-Tab Sync.');
     });
     $('btnClearFirebase').addEventListener('click', () => {
@@ -117,6 +119,7 @@
       $('inputFirebaseUrl').value = '';
       updateSyncBadge();
       closeModal('modalFirebase');
+      if (local.room && local.room.phase === 'room') renderInlineQR();
       showToast('Using Local Multi-Tab Sync.');
     });
 
@@ -133,6 +136,38 @@
     $('btnShowQRRoster').addEventListener('click', () => {
       Audio.playClick();
       openQRInvite();
+    });
+    $('btnExpandQR').addEventListener('click', () => {
+      Audio.playClick();
+      openQRInvite();
+    });
+    $('inlineQrTap').addEventListener('click', () => {
+      Audio.playClick();
+      openQRInvite();
+    });
+    $('btnInlineCopyLink').addEventListener('click', () => {
+      const url = buildInviteUrl();
+      if (!url) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      showToast('Invite link copied!');
+    });
+    $('btnInlineShareLink').addEventListener('click', () => {
+      $('btnShareInvite').click();
+    });
+    $('btnInlineCloudCfg').addEventListener('click', () => {
+      Audio.playClick();
+      $('inputFirebaseUrl').value = Sync.firebaseUrl || '';
+      openModal('modalFirebase');
+    });
+    $('inlineQrImg').addEventListener('error', () => {
+      $('inlineQrImg').classList.add('hidden');
+      $('inlineQrFallback').classList.remove('hidden');
+    });
+    $('inlineQrImg').addEventListener('load', () => {
+      $('inlineQrImg').classList.remove('hidden');
+      $('inlineQrFallback').classList.add('hidden');
     });
     $('btnLeaveRoom').addEventListener('click', () => {
       Audio.playClick();
@@ -1470,9 +1505,34 @@
     }
   }
 
+  function renderInlineQR() {
+    if (!local.room) return;
+    const url = buildInviteUrl();
+    const imgEl = $('inlineQrImg');
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(url)}`;
+    $('inlineQrCodeText').textContent = local.room.code;
+    if (imgEl.getAttribute('data-url') !== qrSrc) {
+      imgEl.setAttribute('data-url', qrSrc);
+      $('inlineQrFallback').classList.add('hidden');
+      imgEl.classList.remove('hidden');
+      imgEl.src = qrSrc;
+    }
+    const statusEl = $('inlineQrSyncStatus');
+    if (Sync.isCloudMode()) {
+      statusEl.className = 'qr-notice cloud';
+      statusEl.textContent = 'Cloud Sync active — friends scan this QR from any phone to join!';
+      $('btnInlineCloudCfg').classList.add('hidden');
+    } else {
+      statusEl.className = 'qr-notice local';
+      statusEl.textContent = 'Cross-phone scanning needs a free Firebase URL. Tap below to enable Cloud Sync!';
+      $('btnInlineCloudCfg').classList.remove('hidden');
+    }
+  }
+
   /* ---------------------- Room Lobby Renderer ---------------------- */
   function renderRoomLobby() {
     const room = local.room;
+    renderInlineQR();
     const me = room.players.find((p) => p.id === Sync.clientId);
     const lockedCount = room.players.filter((p) => p.teamId).length;
 
