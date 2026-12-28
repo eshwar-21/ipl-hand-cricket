@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <radialGradient id="field" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1f8a4c"/>
+      <stop offset="70%" stop-color="#146334"/>
+      <stop offset="100%" stop-color="#0b3b20"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe066"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="40" fill="#070d1a"/>
+  <circle cx="96" cy="96" r="76" fill="url(#field)" stroke="url(#gold)" stroke-width="6"/>
+  <circle cx="96" cy="96" r="46" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <rect x="85" y="62" width="22" height="68" rx="4" fill="#c9a46b" stroke="#f0d9b5" stroke-width="1.5"/>
+  <g fill="#f8fafc">
+    <rect x="89" y="66" width="2.5" height="6" rx="1"/>
+    <rect x="94.75" y="66" width="2.5" height="6" rx="1"/>
+    <rect x="100.5" y="66" width="2.5" height="6" rx="1"/>
+    <rect x="89" y="120" width="2.5" height="6" rx="1"/>
+    <rect x="94.75" y="120" width="2.5" height="6" rx="1"/>
+    <rect x="100.5" y="120" width="2.5" height="6" rx="1"/>
+  </g>
+  <circle cx="122" cy="76" r="11" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+  <path d="M114 70 Q122 76 130 82" stroke="#fde68a" stroke-width="1.8" fill="none" stroke-dasharray="2.5 2"/>
+  <text x="96" y="101" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#070d1a">IPL</text>
+</svg>
