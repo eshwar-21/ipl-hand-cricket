@@ -8,8 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>IPL Hand Cricket Tournament</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -600,11 +601,18 @@
   </div>
 
   <!-- Clean modular scripts (works on both file:// and HTTP/Android WebView) -->
-  <script defer src="js/data.js?v=4"></script>
-  <script defer src="js/audio.js?v=4"></script>
-  <script defer src="js/tournament.js?v=4"></script>
-  <script defer src="js/sync.js?v=4"></script>
-  <script defer src="js/stadium.js?v=4"></script>
-  <script defer src="js/app.js?v=4"></script>
+  <script defer src="js/data.js?v=5"></script>
+  <script defer src="js/audio.js?v=5"></script>
+  <script defer src="js/tournament.js?v=5"></script>
+  <script defer src="js/sync.js?v=5"></script>
+  <script defer src="js/stadium.js?v=5"></script>
+  <script defer src="js/app.js?v=5"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
