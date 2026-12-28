@@ -3,7 +3,7 @@
 A responsive, real-time multiplayer **IPL Hand Cricket Tournament Simulator** built with pure HTML, CSS, JavaScript, HTML5 Canvas, and Web Audio API — zero build step required and ready to install as a PWA or wrap as an Android APK.
 
 ## Features
-- **Room Lobby & Exclusive Team Locking:** Create/join rooms with a 5-character code and pick from all 10 IPL franchises (`CSK`, `MI`, `RCB`, `KKR`, `SRH`, `RR`, `DC`, `PBKS`, `LSG`, `GT`).
+- **Room Lobby & Exclusive Team Locking:** Create/join rooms with a 5-character code, **QR Code Invite & In-App Camera Scanner**, and pick from all 10 IPL franchises (`CSK`, `MI`, `RCB`, `KKR`, `SRH`, `RR`, `DC`, `PBKS`, `LSG`, `GT`).
 - **Host Settings & AI Bots:** Configure overs (`1, 2, 3, 5, Unlimited`), wickets (`1, 2, 3, 5, 10`), shot clock (`5, 10, 15, 20s`), and fill empty slots with AI bots.
 - **Hidden Simultaneous Reveal (`0–6`):** Batter and bowler choose privately; numbers reveal together once both lock in or the timer expires.
 - **Tournament Engine & Spaced-Out Scheduler:**
