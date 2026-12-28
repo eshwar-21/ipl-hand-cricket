@@ -2322,6 +2322,100 @@ input[type="url"]:focus,
   white-space: nowrap;
 }
 
+/* Inline QR Card inside Room Lobby (auto-shown after host creates room) */
+.inline-qr-card {
+  padding: 14px 16px;
+  border-color: rgba(245, 185, 66, 0.42);
+  background: linear-gradient(135deg, rgba(245, 185, 66, 0.08), rgba(13, 22, 40, 0.94));
+}
+
+.inline-qr-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.inline-qr-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent-gold-bright);
+}
+
+.inline-qr-head strong {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  letter-spacing: 0.12em;
+}
+
+.inline-qr-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 420px) {
+  .inline-qr-body {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.inline-qr-box {
+  flex-shrink: 0;
+  width: 162px;
+  height: 162px;
+  padding: 7px;
+  border-radius: 14px;
+  border: 2px solid var(--accent-gold);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s ease;
+}
+
+.inline-qr-box:active {
+  transform: scale(0.97);
+}
+
+.inline-qr-box img {
+  width: 148px;
+  height: 148px;
+  display: block;
+  border-radius: 6px;
+}
+
+.inline-qr-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inline-qr-side .qr-notice {
+  margin-bottom: 0;
+  font-size: 11px;
+  padding: 7px 9px;
+}
+
+.inline-qr-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.inline-cfg-btn {
+  text-align: left;
+  font-size: 11.5px;
+  padding: 0;
+}
+
 .invite-banner {
   display: flex;
   align-items: center;
