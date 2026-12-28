@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070d1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>IPL Hand Cricket Tournament</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Persistent Top Broadcast Header -->
+    <header id="topHeader" class="top-header hidden">
+      <div class="header-left">
+        <button id="btnLeaveRoom" class="icon-btn" title="Leave Room" aria-label="Leave Room">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="room-chip" id="roomCodeChip" title="Click to copy room code">
+          <span class="room-chip-label">ROOM</span>
+          <span class="room-chip-code" id="headerRoomCode">-----</span>
+          <span class="copy-hint" id="copyHint">COPY</span>
+        </div>
+        <span class="sync-badge" id="syncBadge" title="Sync mode">LOCAL</span>
+      </div>
+      <div class="header-right">
+        <button id="btnTournamentHub" class="pill-btn hidden" title="Fixtures, Bracket & Points Table">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 6h3v2a3 3 0 01-3 3M7 6H4v2a3 3 0 003 3"/></svg>
+          <span>Bracket</span>
+        </button>
+        <button id="btnMute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
+          <svg id="iconSoundOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>
+          <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 1: LOBBY (Create / Join Room)                             -->
+    <!-- ================================================================ -->
+    <main id="screenLobby" class="screen active">
+      <div class="lobby-hero">
+        <div class="hero-crest">
+          <img src="assets/icon.svg" alt="IPL Hand Cricket" class="hero-logo" />
+        </div>
+        <div class="broadcast-pill">LIVE MULTIPLAYER SIMULATOR</div>
+        <h1 class="hero-title">IPL <span>HAND CRICKET</span></h1>
+        <p class="hero-subtitle">Pick your franchise, lock hidden 0–6 throws, spectate live matches & lift the trophy.</p>
+      </div>
+
+      <section class="card lobby-card">
+        <div class="field-group">
+          <label for="inputPlayerName">Display Name</label>
+          <input id="inputPlayerName" type="text" maxlength="16" placeholder="e.g. Virat, Rohit, Dhoni..." autocomplete="name" />
+        </div>
+
+        <div class="lobby-actions">
+          <button id="btnCreateRoom" class="btn btn-primary btn-lg">
+            <span>Create Room</span>
+            <small>Host a new tournament</small>
+          </button>
+
+          <div class="divider-or"><span>OR JOIN WITH CODE</span></div>
+
+          <div class="join-row">
+            <input id="inputRoomCode" type="text" maxlength="5" placeholder="ABC12" class="code-input" autocapitalize="characters" autocomplete="off" />
+            <button id="btnJoinRoom" class="btn btn-secondary">Join</button>
+          </div>
+        </div>
+
+        <div class="lobby-footer-links">
+          <button id="btnQuickSolo" class="text-btn">Quick 4-Team Solo vs Bots</button>
+          <span class="dot-sep">•</span>
+          <button id="btnFirebaseModal" class="text-btn">Cloud Sync Config</button>
+          <span class="dot-sep">•</span>
+          <button id="btnRulesModal" class="text-btn">Rules</button>
+        </div>
+      </section>
+
+      <div class="franchise-strip" id="lobbyFranchiseStrip" aria-hidden="true"></div>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 2: ROOM LOBBY & TEAM SELECTION                            -->
+    <!-- ================================================================ -->
+    <main id="screenRoom" class="screen">
+      <div class="room-layout">
+        <!-- Team Selection Grid -->
+        <section class="card team-select-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Select IPL Franchise</h2>
+              <p class="panel-sub" id="teamLockSummary">Choose your team. Selected teams lock exclusively.</p>
+            </div>
+            <div class="count-pill"><span id="playerCount">0</span>/10 Teams</div>
+          </div>
+          <div id="teamGrid" class="team-grid"></div>
+        </section>
+
+        <!-- Host Controls & Roster -->
+        <aside class="room-sidebar">
+          <section class="card settings-panel">
+            <div class="panel-head">
+              <h3>Match Settings</h3>
+              <span class="host-tag" id="hostStatusTag">HOST</span>
+            </div>
+
+            <div class="setting-row">
+              <label for="selectOvers">Overs / Innings</label>
+              <select id="selectOvers" class="select-input">
+                <option value="1">1 Over</option>
+                <option value="2" selected>2 Overs</option>
+                <option value="3">3 Overs</option>
+                <option value="5">5 Overs</option>
+                <option value="0">Unlimited (All Out)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <label for="selectWickets">Wickets / Team</label>
+              <select id="selectWickets" class="select-input">
+                <option value="1">1 Wicket</option>
+                <option value="2">2 Wickets</option>
+                <option value="3" selected>3 Wickets</option>
+                <option value="5">5 Wickets</option>
+                <option value="10">10 Wickets</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <label for="selectClock">Shot Clock</label>
+              <select id="selectClock" class="select-input">
+                <option value="5">5s (Blitz)</option>
+                <option value="10" selected>10s (Default)</option>
+                <option value="15">15s</option>
+                <option value="20">20s</option>
+              </select>
+            </div>
+
+            <div class="format-preview" id="formatPreview">
+              Add at least <strong>2 teams</strong> to start a tournament.
+            </div>
+          </section>
+
+          <section class="card bots-panel">
+            <div class="panel-head">
+              <h3>AI Bot Teams</h3>
+              <span class="panel-sub">Fill empty slots</span>
+            </div>
+            <div class="bot-btn-row" id="botControls">
+              <button id="btnAddBot" class="btn btn-outline btn-sm">+ Add 1 Bot</button>
+              <button id="btnFillFour" class="btn btn-outline btn-sm">Fill to 4</button>
+              <button id="btnFillSix" class="btn btn-outline btn-sm">Fill to 6</button>
+              <button id="btnRemoveBot" class="btn btn-ghost btn-sm">− Bot</button>
+            </div>
+          </section>
+
+          <section class="card roster-panel">
+            <div class="panel-head">
+              <h3>Room Roster</h3>
+              <span class="panel-sub" id="shareTip">Share code for multi-tab play</span>
+            </div>
+            <ul id="rosterList" class="roster-list"></ul>
+          </section>
+
+          <button id="btnStartTournament" class="btn btn-primary btn-lg btn-block" disabled>
+            <span>Start Tournament</span>
+            <small id="startBtnSub">Need 2+ teams locked</small>
+          </button>
+          <p id="waitingHostNote" class="waiting-note hidden">Waiting for the host to start the tournament...</p>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 3: PRE-MATCH COIN TOSS                                    -->
+    <!-- ================================================================ -->
+    <main id="screenToss" class="screen">
+      <div class="toss-stage card">
+        <div class="stage-badge" id="tossStageBadge">MATCH 1 • LEAGUE</div>
+        <div class="toss-versus">
+          <div class="toss-team" id="tossTeamA"></div>
+          <div class="vs-circle">VS</div>
+          <div class="toss-team" id="tossTeamB"></div>
+        </div>
+
+        <div class="coin-arena">
+          <div class="coin" id="tossCoin">
+            <div class="coin-face coin-heads">H</div>
+            <div class="coin-face coin-tails">T</div>
+          </div>
+        </div>
+
+        <div id="tossStatusText" class="toss-status">Preparing the coin toss...</div>
+
+        <!-- Caller Controls -->
+        <div id="tossCallControls" class="toss-controls hidden">
+          <button id="btnCallHeads" class="btn btn-primary">Call Heads</button>
+          <button id="btnCallTails" class="btn btn-secondary">Call Tails</button>
+        </div>
+
+        <!-- Winner Decision Controls -->
+        <div id="tossDecisionControls" class="toss-controls hidden">
+          <button id="btnChooseBat" class="btn btn-primary">Bat First</button>
+          <button id="btnChooseBowl" class="btn btn-secondary">Bowl First</button>
+        </div>
+
+        <div id="tossSpectatorBanner" class="spectator-inline hidden"></div>
+      </div>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 4: LIVE MATCH / SPECTATOR VIEW                            -->
+    <!-- ================================================================ -->
+    <main id="screenMatch" class="screen">
+      <div class="match-layout">
+        <!-- Broadcast Scoreboard Strip -->
+        <section class="scoreboard card" id="scoreboard">
+          <div class="sb-top">
+            <span class="sb-stage" id="sbStageBadge">MATCH 1 • LEAGUE</span>
+            <span class="sb-innings-tag" id="sbInningsTag">1ST INNINGS</span>
+            <span class="sb-live-dot"><i class="pulse-dot"></i> LIVE</span>
+          </div>
+          <div class="sb-main">
+            <div class="sb-team-block batting" id="sbBattingTeam">
+              <div class="sb-badge" id="sbBatBadge">CSK</div>
+              <div class="sb-score-wrap">
+                <div class="sb-score"><span id="sbRuns">0</span>/<span id="sbWickets">0</span> <span class="sb-overs" id="sbOvers">(0.0)</span></div>
+                <div class="sb-sub" id="sbBatName">Chennai Super Kings • BAT</div>
+              </div>
+            </div>
+
+            <div class="sb-center">
+              <div class="sb-target" id="sbTargetBox">
+                <span class="sb-metric-label">CRR</span>
+                <span class="sb-metric-val" id="sbCRR">0.00</span>
+              </div>
+              <div class="sb-clock" id="sbClockWrap">
+                <svg class="clock-ring" viewBox="0 0 36 36">
+                  <circle class="clock-bg" cx="18" cy="18" r="15.5"/>
+                  <circle class="clock-fg" id="clockRingFg" cx="18" cy="18" r="15.5" stroke-dasharray="97.4" stroke-dashoffset="0"/>
+                </svg>
+                <span id="sbTimer">10</span>
+              </div>
+              <div class="sb-rrr-box hidden" id="sbRRRBox">
+                <span class="sb-metric-label">RRR</span>
+                <span class="sb-metric-val" id="sbRRR">0.00</span>
+              </div>
+            </div>
+
+            <div class="sb-team-block bowling" id="sbBowlingTeam">
+              <div class="sb-score-wrap right">
+                <div class="sb-bowl-line" id="sbBowlInfo">BOWLING</div>
+                <div class="sb-sub" id="sbBowlName">Mumbai Indians • BOWL</div>
+              </div>
+              <div class="sb-badge" id="sbBowlBadge">MI</div>
+            </div>
+          </div>
+
+          <div class="sb-chase-bar hidden" id="sbChaseBar"></div>
+          <div class="sb-recent-row">
+            <span class="recent-label">THIS OVER</span>
+            <div id="recentBalls" class="recent-balls"></div>
+          </div>
+        </section>
+
+        <!-- Center Stage: Stadium Canvas + Overlays -->
+        <section class="stadium-wrapper">
+          <div class="stadium-frame" id="stadiumFrame">
+            <canvas id="stadiumCanvas" width="600" height="600"></canvas>
+
+            <!-- Hidden-until-reveal floating clash pills -->
+            <div class="reveal-overlay" id="revealOverlay">
+              <div class="reveal-card" id="revealBatCard">
+                <span class="reveal-role">BAT</span>
+                <span class="reveal-team" id="revealBatTeam">CSK</span>
+                <span class="reveal-num" id="revealBatNum">?</span>
+                <span class="reveal-state" id="revealBatState">Choosing...</span>
+              </div>
+              <div class="reveal-vs" id="revealVsTag">VS</div>
+              <div class="reveal-card" id="revealBowlCard">
+                <span class="reveal-role">BOWL</span>
+                <span class="reveal-team" id="revealBowlTeam">MI</span>
+                <span class="reveal-num" id="revealBowlNum">?</span>
+                <span class="reveal-state" id="revealBowlState">Choosing...</span>
+              </div>
+            </div>
+
+            <!-- Outcome Banner (FOUR / SIX / WICKET / DOT) -->
+            <div id="outcomeBanner" class="outcome-banner hidden"></div>
+
+            <!-- Floating Emoji Layer -->
+            <div id="emojiLayer" class="emoji-layer" aria-hidden="true"></div>
+
+            <!-- Innings Break Overlay -->
+            <div id="inningsBreakOverlay" class="innings-overlay hidden">
+              <div class="innings-card">
+                <div class="stage-badge">INNINGS BREAK</div>
+                <h2 id="ibScoreTitle">CSK 24/1 (2.0)</h2>
+                <p id="ibTargetText">MI need <strong>25 runs</strong> from 12 balls</p>
+                <div class="ib-meta" id="ibMeta">Required Run Rate: 12.50</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commentary Ticker -->
+          <div class="commentary-bar">
+            <span class="comm-badge">LIVE</span>
+            <p id="commentaryText" class="comm-text">Ready for the first ball!</p>
+          </div>
+        </section>
+
+        <!-- Control Dock: Active Player 0-6 Grid OR Spectator Banner -->
+        <section class="control-dock">
+          <!-- Active Player Picker -->
+          <div id="playerControls" class="card picker-panel">
+            <div class="picker-head">
+              <span class="role-badge" id="myRoleBadge">YOU ARE BATTING</span>
+              <span class="picker-prompt" id="pickerPrompt">Pick a number (0–6) privately</span>
+            </div>
+            <div class="num-grid" id="numGrid">
+              <button class="num-btn num-0" data-num="0"><strong>0</strong><span>DOT</span></button>
+              <button class="num-btn" data-num="1"><strong>1</strong><span>RUN</span></button>
+              <button class="num-btn" data-num="2"><strong>2</strong><span>RUNS</span></button>
+              <button class="num-btn" data-num="3"><strong>3</strong><span>RUNS</span></button>
+              <button class="num-btn num-4" data-num="4"><strong>4</strong><span>FOUR</span></button>
+              <button class="num-btn" data-num="5"><strong>5</strong><span>RUNS</span></button>
+              <button class="num-btn num-6" data-num="6"><strong>6</strong><span>SIX</span></button>
+            </div>
+          </div>
+
+          <!-- Spectator Read-Only Banner -->
+          <div id="spectatorBanner" class="card spectator-panel hidden">
+            <div class="spec-top">
+              <span class="spec-dot"></span>
+              <strong>SPECTATING LIVE</strong>
+            </div>
+            <div class="spec-upnext" id="spectatorUpNext">Up Next: TBD</div>
+          </div>
+
+          <!-- Live Emoji Reaction Bar (for players & spectators) -->
+          <div class="emoji-bar" id="emojiBar" aria-label="Send live reaction">
+            <span class="emoji-label">REACT</span>
+            <button class="emoji-btn" data-emoji="🔥" title="Fire">🔥</button>
+            <button class="emoji-btn" data-emoji="😂" title="Laugh">😂</button>
+            <button class="emoji-btn" data-emoji="👏" title="Clap">👏</button>
+            <button class="emoji-btn" data-emoji="😱" title="Shock">😱</button>
+            <button class="emoji-btn" data-emoji="🏏" title="Cricket">🏏</button>
+          </div>
+        </section>
+
+        <!-- Ball-by-ball mini log (desktop & scrollable mobile) -->
+        <section class="card log-panel">
+          <div class="panel-head">
+            <h3>Ball-by-Ball Commentary</h3>
+            <span class="panel-sub" id="matchRulesMini">2 ov • 3 wkts</span>
+          </div>
+          <ul id="commentaryLog" class="commentary-log"></ul>
+        </section>
+      </div>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 5: POST-MATCH SUMMARY                                     -->
+    <!-- ================================================================ -->
+    <main id="screenPostMatch" class="screen">
+      <div class="card post-match-card">
+        <div class="stage-badge" id="pmStageBadge">MATCH RESULT</div>
+        <div class="pm-winner-badge" id="pmWinnerBadge">CSK</div>
+        <h2 class="pm-headline" id="pmHeadline">CSK won by 10 runs!</h2>
+        <p class="pm-margin" id="pmMargin"></p>
+
+        <div class="pm-scores" id="pmScores"></div>
+
+        <div class="pm-upnext" id="pmUpNext"></div>
+
+        <div class="pm-actions">
+          <button id="btnViewStandingsFromPM" class="btn btn-outline">Points & Bracket</button>
+          <button id="btnNextMatch" class="btn btn-primary">Next Match <span id="nextMatchCountdown"></span></button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- SCREEN 6: CHAMPION PODIUM                                        -->
+    <!-- ================================================================ -->
+    <main id="screenChampion" class="screen">
+      <div class="card champion-card">
+        <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+        <div class="trophy-icon">🏆</div>
+        <div class="broadcast-pill gold">IPL HAND CRICKET CHAMPION</div>
+        <div class="champ-badge" id="champBadge">CSK</div>
+        <h1 class="champ-name" id="champName">Chennai Super Kings</h1>
+        <p class="champ-sub" id="champSub">Lifted the trophy!</p>
+
+        <div class="podium-row" id="podiumRow"></div>
+        <div class="champ-stats" id="champStats"></div>
+
+        <div class="champ-actions">
+          <button id="btnChampBracket" class="btn btn-outline">Final Bracket & Table</button>
+          <button id="btnNewTournament" class="btn btn-primary">Back to Lobby / Rematch</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- MODAL: FIXTURES, BRACKET & POINTS TABLE                          -->
+    <!-- ================================================================ -->
+    <div id="modalTournament" class="modal hidden" role="dialog" aria-modal="true" aria-label="Tournament Hub">
+      <div class="modal-backdrop" data-close="modalTournament"></div>
+      <div class="modal-sheet card">
+        <div class="modal-head">
+          <h2>Tournament Hub</h2>
+          <button class="icon-btn" data-close="modalTournament" aria-label="Close">✕</button>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="tabFixtures">Fixtures & Bracket</button>
+          <button class="tab-btn" data-tab="tabPoints">Points & NRR</button>
+        </div>
+
+        <div id="tabFixtures" class="tab-pane active">
+          <div id="bracketView" class="bracket-view"></div>
+          <h3 class="section-label">Match Schedule</h3>
+          <div id="fixturesList" class="fixtures-list"></div>
+        </div>
+
+        <div id="tabPoints" class="tab-pane">
+          <div class="table-scroll">
+            <table class="points-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Team</th>
+                  <th>M</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>T</th>
+                  <th>Pts</th>
+                  <th>NRR</th>
+                </tr>
+              </thead>
+              <tbody id="pointsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="nrr-note">NRR = (Runs Scored / Overs Faced) − (Runs Conceded / Overs Bowled). Teams bowled out early are counted for full allotted overs.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL: FIREBASE CLOUD CONFIG                                     -->
+    <!-- ================================================================ -->
+    <div id="modalFirebase" class="modal hidden" role="dialog" aria-modal="true" aria-label="Firebase Sync Config">
+      <div class="modal-backdrop" data-close="modalFirebase"></div>
+      <div class="modal-sheet card modal-sm">
+        <div class="modal-head">
+          <h2>Cloud Sync (Firebase RTDB)</h2>
+          <button class="icon-btn" data-close="modalFirebase" aria-label="Close">✕</button>
+        </div>
+        <p class="modal-copy">
+          By default, rooms sync live across <strong>browser tabs on this device</strong> via BroadcastChannel + localStorage.
+          To play across different phones/devices over the internet, paste your Firebase Realtime Database URL below (or configure <code>FIREBASE_CONFIG</code> in <code>js/sync.js</code>).
+        </p>
+        <div class="field-group">
+          <label for="inputFirebaseUrl">Database URL</label>
+          <input id="inputFirebaseUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+        </div>
+        <div class="modal-actions">
+          <button id="btnClearFirebase" class="btn btn-outline">Use Local Sync</button>
+          <button id="btnSaveFirebase" class="btn btn-primary">Save & Enable</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- MODAL: RULES                                                     -->
+    <!-- ================================================================ -->
+    <div id="modalRules" class="modal hidden" role="dialog" aria-modal="true" aria-label="How to Play">
+      <div class="modal-backdrop" data-close="modalRules"></div>
+      <div class="modal-sheet card modal-sm">
+        <div class="modal-head">
+          <h2>How to Play</h2>
+          <button class="icon-btn" data-close="modalRules" aria-label="Close">✕</button>
+        </div>
+        <ul class="rules-list">
+          <li><strong>0–6 Simultaneous Pick:</strong> Batter and bowler choose a number privately. Both reveal together once locked or when the shot clock hits 0.</li>
+          <li><strong>Same Number = OUT:</strong> Batter loses a wicket if both choose the exact same number (even 0 vs 0!).</li>
+          <li><strong>0 = DOT BALL:</strong> Batter leaves the ball (0 runs) unless bowler also picked 0.</li>
+          <li><strong>1, 2, 3, 5 = Runs • 4 = FOUR • 6 = SIX:</strong> Added straight to the batting total.</li>
+          <li><strong>Tournament Format:</strong> 2 teams → Direct Final • 3 teams → Round-Robin + Final • 4+ teams → Spaced-out League + Top 4 IPL Playoffs (Q1, Eliminator, Q2, Final).</li>
+          <li><strong>Tie-Breaker:</strong> Points (W=2, T=1, L=0), then Net Run Rate (NRR). All-out innings count full allotted overs for NRR.</li>
+          <li><strong>Spectator Mode:</strong> Resting teams stay in the room to watch every match live and send emoji reactions!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clean modular scripts (works on both file:// and HTTP/Android WebView) -->
+  <script defer src="js/data.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/tournament.js"></script>
+  <script defer src="js/sync.js"></script>
+  <script defer src="js/stadium.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
