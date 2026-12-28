@@ -739,12 +739,10 @@
     }
     try {
       const state = await Sync.joinRoom(code);
-      local.room = state;
-      $('headerRoomCode').textContent = code;
       $('inviteBanner').classList.add('hidden');
       clearUrlQuery();
       updateSyncBadge();
-      renderAll();
+      applyRemoteState(state);
       await Sync.sendIntent({ type: 'JOIN_ROOM', name });
       showToast(`Joined room ${code}! Lock your team.`);
     } catch (err) {
@@ -806,6 +804,36 @@
 
   function applyRemoteState(state) {
     if (!state) return;
+    // Firebase RTDB strips empty arrays — restore safe defaults on remote clients
+    if (state.players && !Array.isArray(state.players)) state.players = Object.values(state.players);
+    if (!state.players) state.players = [];
+    if (state.tournament) {
+      if (state.tournament.teamIds && !Array.isArray(state.tournament.teamIds)) {
+        state.tournament.teamIds = Object.values(state.tournament.teamIds);
+      }
+      if (state.tournament.fixtures && !Array.isArray(state.tournament.fixtures)) {
+        state.tournament.fixtures = Object.values(state.tournament.fixtures);
+      }
+      (state.tournament.fixtures || []).forEach((fx) => {
+        if (fx.restingTeams && !Array.isArray(fx.restingTeams)) {
+          fx.restingTeams = Object.values(fx.restingTeams);
+        }
+        if (!fx.restingTeams) fx.restingTeams = [];
+      });
+    }
+    if (state.match) {
+      if (state.match.recentBalls && !Array.isArray(state.match.recentBalls)) {
+        state.match.recentBalls = Object.values(state.match.recentBalls);
+      }
+      if (!state.match.recentBalls) state.match.recentBalls = [];
+      if (state.match.log && !Array.isArray(state.match.log)) {
+        state.match.log = Object.values(state.match.log);
+      }
+      if (!state.match.log) state.match.log = [];
+      if (!state.match.pendingPicks) {
+        state.match.pendingPicks = { batterLocked: false, bowlerLocked: false };
+      }
+    }
     local.room = state;
     $('headerRoomCode').textContent = state.code || '-----';
     renderAll();
@@ -1736,6 +1764,13 @@
       $('sbChaseBar').classList.add('hidden');
       $('sbRRRBox').classList.add('hidden');
     }
+
+    // Normalize Firebase RTDB snapshots (Firebase drops empty arrays/null keys)
+    if (m.recentBalls && !Array.isArray(m.recentBalls)) m.recentBalls = Object.values(m.recentBalls);
+    if (!m.recentBalls) m.recentBalls = [];
+    if (m.log && !Array.isArray(m.log)) m.log = Object.values(m.log);
+    if (!m.log) m.log = [];
+    if (!m.pendingPicks) m.pendingPicks = { batterLocked: false, bowlerLocked: false };
 
     // This Over chips
     $('recentBalls').innerHTML = m.recentBalls.length === 0
